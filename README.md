@@ -43,7 +43,7 @@ This will create the `organic` binary in the `build` directory (Mac/Linux) or th
 
 ## Credits
 
-Organic uses RtAudio for cross-platform real-time audio output. RtAudio can be found here:
+Organic uses RtAudio for cross-platform real-time audio input and output. RtAudio can be found here:
 [https://github.com/thestk/rtaudio](https://github.com/thestk/rtaudio).
 
 Organic uses libsndfile for audio file input and output. libsndfile can be found here:
