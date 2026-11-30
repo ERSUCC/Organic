@@ -70,6 +70,11 @@ void Organic::start()
         startExport();
     }
 
+    else if (options.recordPath)
+    {
+        startRecord();
+    }
+
     else
     {
         startPlayback();
@@ -80,15 +85,97 @@ void Organic::stop()
 {
     std::unique_lock unique(lock);
 
-    running = false;
+    if (running)
+    {
+        running = false;
 
-    signal.notify_one();
+        signal.notify_one();
+    }
 }
 
 void Organic::startPlayback()
 {
     RtAudio audio(audioApi(), std::bind(&Organic::audioError, this, std::placeholders::_2));
 
+    preparePlayback(audio, std::bind(&Organic::processAudio, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+
+    std::unique_lock unique(lock);
+
+    if (options.time.has_value())
+    {
+        std::cv_status status;
+
+        do
+        {
+            status = signal.wait_for(unique, std::chrono::milliseconds((long long)options.time.value()));
+        } while (running && status != std::cv_status::timeout);
+    }
+
+    else
+    {
+        do
+        {
+            signal.wait(unique);
+        } while (running);
+    }
+
+    unique.unlock();
+
+    cleanupPlayback(audio);
+}
+
+void Organic::startExport()
+{
+    const size_t steps = (options.time.value() / 1000) * utils->sampleRate;
+    const size_t frames = steps * utils->channels;
+
+    double* samples = (double*)malloc(sizeof(double) * frames);
+
+    program->start(0);
+
+    for (size_t i = 0; i < steps; i++)
+    {
+        utils->time = i * utils->timeStep;
+
+        program->processAudioSources(samples + i * utils->channels);
+    }
+
+    writeSamples(options.exportPath.value(), samples, frames, true);
+}
+
+void Organic::startRecord()
+{
+    size_t frames = std::numeric_limits<size_t>::max();
+
+    if (options.time.has_value())
+    {
+        frames = (options.time.value() / 1000) * utils->sampleRate * utils->channels;
+    }
+
+    std::vector<double> samples;
+
+    RtAudio audio(audioApi(), std::bind(&Organic::audioError, this, std::placeholders::_2));
+
+    preparePlayback(audio, std::bind(&Organic::recordAudio, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, &samples, frames));
+
+    std::unique_lock unique(lock);
+
+    std::cv_status status;
+
+    do
+    {
+        signal.wait(unique);
+    } while (running);
+
+    unique.unlock();
+
+    cleanupPlayback(audio);
+
+    writeSamples(options.recordPath.value(), samples.data(), samples.size(), false);
+}
+
+void Organic::preparePlayback(RtAudio& audio, RtAudioCallback callback)
+{
     const std::vector<unsigned int>& ids = audio.getDeviceIds();
 
     if (ids.size() < 1)
@@ -112,7 +199,7 @@ void Organic::startPlayback()
         inParamsRef = &inParams;
     }
 
-    if (audio.openStream(&outParams, inParamsRef, RTAUDIO_FLOAT64, utils->sampleRate, &utils->bufferLength, std::bind(&Organic::processAudio, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3)))
+    if (audio.openStream(&outParams, inParamsRef, RTAUDIO_FLOAT64, utils->sampleRate, &utils->bufferLength, callback))
     {
         throw OrganicAudioException(audio.getErrorText());
     }
@@ -146,27 +233,10 @@ void Organic::startPlayback()
     }
 
     handleInterrupt(this);
+}
 
-    std::unique_lock unique(lock);
-
-    if (options.time.has_value())
-    {
-        std::cv_status status;
-
-        do
-        {
-            status = signal.wait_for(unique, std::chrono::milliseconds((long long)options.time.value()));
-        } while (running && status != std::cv_status::timeout);
-    }
-
-    else
-    {
-        do
-        {
-            signal.wait(unique);
-        } while (running);
-    }
-
+void Organic::cleanupPlayback(RtAudio& audio)
+{
     if (audio.isStreamRunning())
     {
         audio.stopStream();
@@ -178,49 +248,38 @@ void Organic::startPlayback()
     }
 }
 
-void Organic::startExport()
+void Organic::writeSamples(const Path& path, double* samples, const size_t length, const bool freeSamples) const
 {
-    const size_t steps = (options.time.value() / 1000) * utils->sampleRate;
-    const size_t frames = steps * utils->channels;
-
-    SndfileHandle* file = new SndfileHandle(options.exportPath.value().string(), SFM_WRITE, SF_FORMAT_WAV | SF_FORMAT_PCM_24, utils->channels, utils->sampleRate);
-
-    double* samples = (double*)malloc(sizeof(double) * frames);
-
     double max = 0;
 
-    program->start(0);
-
-    for (size_t i = 0; i < steps; i++)
+    for (size_t i = 0; i < length; i++)
     {
-        utils->time = i * utils->timeStep;
+        const double mag = fabs(samples[i]);
 
-        program->processAudioSources(samples + i * utils->channels);
-
-        for (size_t j = 0; j < utils->channels; j++)
+        if (mag > max)
         {
-            const double mag = fabs(samples[i * utils->channels + j]);
-
-            if (mag > max)
-            {
-                max = mag;
-            }
+            max = mag;
         }
     }
 
     if (max > 1)
     {
-        for (size_t i = 0; i < frames; i++)
+        for (size_t i = 0; i < length; i++)
         {
             samples[i] /= max;
         }
     }
 
-    const sf_count_t written = file->write(samples, frames);
+    SndfileHandle* file = new SndfileHandle(path.string(), SFM_WRITE, SF_FORMAT_WAV | SF_FORMAT_PCM_24, utils->channels, utils->sampleRate);
 
-    free(samples);
+    const sf_count_t written = file->write(samples, length);
 
-    if (written != frames)
+    if (freeSamples)
+    {
+        free(samples);
+    }
+
+    if (written != length)
     {
         const std::string error = file->strError();
 
@@ -244,6 +303,44 @@ int Organic::processAudio(void* output, void* input, const unsigned int frames)
         program->processAudioSources((double*)output + i * utils->channels);
 
         utils->time += utils->timeStep;
+    }
+
+    return 0;
+}
+
+int Organic::recordAudio(void* output, void* input, const unsigned int frames, std::vector<double>* data, const size_t length)
+{
+    if (data->size() >= length)
+    {
+        stop();
+
+        return 0;
+    }
+
+    for (size_t i = 0; i < frames; i++)
+    {
+        if (inputManager->active())
+        {
+            inputManager->processAudio((double*)input + i * utils->channels);
+        }
+
+        double* buffer = (double*)output;
+
+        program->processAudioSources(buffer + i * utils->channels);
+
+        for (size_t j = 0; j < utils->channels; j++)
+        {
+            data->push_back(buffer[i * utils->channels + j]);
+        }
+
+        utils->time += utils->timeStep;
+
+        if (data->size() >= length)
+        {
+            stop();
+
+            return 0;
+        }
     }
 
     return 0;

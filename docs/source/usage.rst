@@ -49,6 +49,14 @@ Option Details
    prevent clipping. The only format currently supported for export is WAV, and specifying a different file extension
    may result in undefined behavior.
 
+.. option:: --record <path>
+
+   Similar to :code:`--export`, but the rendering occurs in real time instead of as quickly as possible. Unlike
+   :code:`--export`, recording can either be stopped manually with Ctrl+C or at a predetermined time with the
+   :code:`--time` option. Recording is useful for programs that use audio input, which would not work correctly if
+   rendered faster than real time. If this option is specified, audio output will be played while the program is being
+   recorded.
+
 .. option:: --mono
 
    Use mono audio for the program. If not specified, the program will run in stereo.

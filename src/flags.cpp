@@ -94,6 +94,28 @@ ProgramOptions FlagParser::getOptions()
             options.exportPath.emplace(path);
         }
 
+        else if (flag == "--record")
+        {
+            if (options.recordPath)
+            {
+                throw OrganicArgumentException("The option \"--record\" was already set.");
+            }
+
+            const Path path = Path::relative(Path::formatPath(nextOption(flag)));
+
+            if (!path.parent().exists())
+            {
+                throw OrganicArgumentException("The specified output file is in a non-existent directory.");
+            }
+
+            if (path.isDirectory())
+            {
+                throw OrganicArgumentException("The specified output path is a directory, it must be a file.");
+            }
+
+            options.recordPath.emplace(path);
+        }
+
         else if (flag == "--mono")
         {
             if (options.channels)
@@ -167,6 +189,11 @@ ProgramOptions FlagParser::getOptions()
     if (options.exportPath && !options.time)
     {
         throw OrganicArgumentException("Cannot export without a time limit.");
+    }
+
+    if (options.exportPath && options.recordPath)
+    {
+        throw OrganicArgumentException("Cannot export and record at the same time.");
     }
 
     if (options.exportPath && options.fastForward)

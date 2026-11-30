@@ -4,6 +4,7 @@
 #include <condition_variable>
 #include <cstdlib>
 #include <functional>
+#include <limits>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -34,8 +35,15 @@ struct Organic
 private:
     void startPlayback();
     void startExport();
+    void startRecord();
+
+    void preparePlayback(RtAudio& audio, RtAudioCallback callback);
+    void cleanupPlayback(RtAudio& audio);
+
+    void writeSamples(const Path& path, double* samples, const size_t length, const bool freeSamples) const;
 
     int processAudio(void* output, void* input, const unsigned int frames);
+    int recordAudio(void* output, void* input, const unsigned int frames, std::vector<double>* data, const size_t length);
 
     void audioError(const std::string& message) const;
 

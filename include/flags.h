@@ -16,6 +16,7 @@ struct ProgramOptions
     std::optional<double> time;
     std::optional<double> fastForward;
     std::optional<Path> exportPath;
+    std::optional<Path> recordPath;
     std::optional<unsigned int> channels;
     std::optional<unsigned int> sampleRate;
     std::optional<unsigned int> bufferLength;
