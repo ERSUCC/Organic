@@ -126,6 +126,11 @@ void Organic::startPlayback()
 
 void Organic::startExport()
 {
+    if (inputManager->active())
+    {
+        Utils::argumentWarning("The specified program uses audio input, which is not compatible with the \"--export\" option. Did you mean to use \"--record\" instead?");
+    }
+
     const size_t steps = (options.time.value() / 1000) * utils->sampleRate;
     const size_t frames = steps * utils->channels;
 

@@ -38,6 +38,8 @@ struct Utils
     static void printVersion();
     static void printInfo();
     static void setWarnLevel(const WarnLevel& level);
+
+    static void argumentWarning(const std::string& message);
     static void parseWarning(const std::string& message, const SourceLocation& location);
 
     static void printWarning(const std::string& text);

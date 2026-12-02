@@ -50,6 +50,23 @@ void Utils::setWarnLevel(const WarnLevel& level)
     Utils::get()->warnLevel = level;
 }
 
+void Utils::argumentWarning(const std::string& message)
+{
+    const Utils* utils = Utils::get();
+
+    if (utils->warnLevel == WarnLevel::Suppress)
+    {
+        return;
+    }
+
+    if (utils->warnLevel == WarnLevel::Error)
+    {
+        throw OrganicArgumentException(message);
+    }
+
+    printWarning("Argument warning:\n    " + message);
+}
+
 void Utils::parseWarning(const std::string& message, const SourceLocation& location)
 {
     const Utils* utils = Utils::get();
