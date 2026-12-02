@@ -149,7 +149,7 @@ void Comb::apply(ValueObject* source, double* buffer)
 {
     std::queue<double>& delayBuffer = delayBuffers[source];
 
-    const size_t delayFrames = utils->channels * utils->sampleRate * delay->getValue() / 1000;
+    const size_t delayFrames = utils->channels * (size_t)(utils->sampleRate * delay->getValue() / 1000);
 
     while (delayBuffer.size() > delayFrames)
     {
@@ -211,7 +211,7 @@ void AllPass::apply(ValueObject* source, double* buffer)
 {
     std::queue<double>& delayBuffer = delayBuffers[source];
 
-    const size_t delayFrames = utils->channels * utils->sampleRate * delay->getValue() / 1000;
+    const size_t delayFrames = utils->channels * (size_t)(utils->sampleRate * delay->getValue() / 1000);
 
     while (delayBuffer.size() > delayFrames)
     {
