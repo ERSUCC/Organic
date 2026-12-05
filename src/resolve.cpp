@@ -437,6 +437,14 @@ void TypeResolver::resolveTypes(const Decimate* token)
     token->arguments->check();
 }
 
+void TypeResolver::resolveTypes(const Distort* token)
+{
+    resolveArgumentTypes(token->arguments, "amount", new NumberType());
+    resolveArgumentTypes(token->arguments, "type", new DistortTypeType(), new Constant(token->location, new DistortTypeType(), Constants::Distort::SoftClip));
+
+    token->arguments->check();
+}
+
 void TypeResolver::resolveTypes(const CallUser* token)
 {
     for (const InputDef* input : token->function->inputs)

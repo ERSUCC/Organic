@@ -56,13 +56,13 @@
 		"language-constant": {
 			"patterns": [{
         "name": "constant.language.organic",
-        "match": "\\b(forward|backward|shuffle|stay|linear|nearest|up|down|[a-g][sf]?[0-9]|pi|tau|e|true|false)\\b"
+        "match": "\\b(forward|backward|shuffle|stay|linear|nearest|up|down|hard-clip|soft-clip|hard-fold|soft-fold|[a-g][sf]?[0-9]|pi|tau|e|true|false)\\b"
       }]
 		},
     "type-name": {
       "patterns": [{
         "name": "storage.type.organic",
-        "match": "\\b(anything|sequence-order|random-type|round-direction|number|boolean|string|audio-source|effect)\\b"
+        "match": "\\b(anything|sequence-order|random-type|round-direction|distort-type|number|boolean|string|audio-source|effect)\\b"
       }]
     },
 		"variable": {

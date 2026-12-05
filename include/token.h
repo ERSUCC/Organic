@@ -774,6 +774,15 @@ struct Decimate : public Effect
     Engine::ValueObject* transform(TokenTransformer* visitor) const override;
 };
 
+struct Distort : public Effect
+{
+    Distort(const SourceLocation& location, ArgumentList* arguments);
+
+    void resolveTypes(TypeResolver* visitor) const override;
+
+    Engine::ValueObject* transform(TokenTransformer* visitor) const override;
+};
+
 struct CallUser : public Call
 {
     CallUser(const SourceLocation& location, ArgumentList* arguments, const FunctionDef* function);

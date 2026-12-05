@@ -84,6 +84,33 @@ control the direction in which the :organic:code:`value` input is rounded.
    Round the value down to the previous whole number. This option always rounds in the negative direction, regardless of
    sign.
 
+.. _distort-type:
+
+----------------------
+Distort Type Constants
+----------------------
+
+These constants are used in the :organic:code:`type` input of the :organic:code:function:`distort` function, to control
+the method of distortion.
+
+:organic:code:`hard-clip`
+   Increase the volume of the target audio source, clipping the result so that samples do not exceed :organic:mono:`1`
+   or :organic:mono:`-1`.
+
+:organic:code:`soft-clip`
+   Similar to :organic:code:`hard-clip`, but with smoothing applied near :organic:mono:`1` and :organic:mono:`-1` to
+   ensure that samples do not exceed these values, instead of clipping. This results in distortion that is smoother,
+   with fewer high harmonics.
+
+:organic:code:`hard-fold`
+   Increase the volume of the target audio source, mirroring any samples that exceed :organic:mono:`1` back towards
+   :organic:mono:`-1`, and vice versa. This mirroring can happen any number of times, so increasing the amount of
+   distortion can cause a sample to be mirrored back and forth more than once.
+
+:organic:code:`soft-fold`
+   Similar to :organic:code:`hard-fold`, but with smoothing applied near :organic:mono:`1` and :organic:mono:`-1`. This
+   results in distortion that is smoother, with fewer high harmonics.
+
 -------------------
 Note Name Constants
 -------------------
@@ -946,6 +973,25 @@ source regardless of the function that created it or the values of its inputs.
    samples in between. The input :organic:code:`samples` specifies how many samples should be skipped while holding an
    earlier sample. For example, if :organic:code:`samples` evaluates to :organic:mono:`4`, the target audio source will
    output every 4th sample, each held for a duration of :organic:mono:`4` samples.
+
+.. organic:function:: distort
+   :return: effect
+
+   .. organic:input:: amount
+      :type: number
+
+   Distorts the target audio source, making it harsher and more complex by adding harmonics that were not present in the
+   original sound. Note that this also typically increases the perceived volume of the sound.
+
+   **Optional Inputs**
+
+   .. organic:input:: type
+      :type: :organic:code:`hard-clip` | :organic:code:`soft-clip` | :organic:code:`hard-fold` |
+             :organic:code:`soft-fold`
+      :default: :organic:code:`soft-clip`
+
+      Use this input to control the method of distortion, which affects the timbre and warmth of the resulting audio.
+      See :ref:`distort-type` for details on the constants used in this input.
 
 .. organic:function:: effect-group
    :return: effect

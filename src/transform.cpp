@@ -322,6 +322,11 @@ Engine::ValueObject* TokenTransformer::transform(const Parser::Decimate* token)
     return new Engine::Decimate(ARG("samples"));
 }
 
+Engine::ValueObject* TokenTransformer::transform(const Parser::Distort* token)
+{
+    return new Engine::Distort(ARG("amount"), ARG("type"));
+}
+
 Engine::ValueObject* TokenTransformer::transform(const Parser::CallUser* token)
 {
     for (const Parser::InputDef* input : token->function->inputs)

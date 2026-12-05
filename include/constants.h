@@ -21,4 +21,12 @@ struct Constants
         Up,
         Down
     };
+
+    enum Distort
+    {
+        HardClip,
+        SoftClip,
+        HardFold,
+        SoftFold
+    };
 };

@@ -8,6 +8,8 @@
 #include <unordered_map>
 #include <utility>
 
+#include "constants.h"
+#include "controller.h"
 #include "object.h"
 
 namespace Engine {
@@ -254,6 +256,25 @@ private:
     std::unordered_map<ValueObject*, double*> values;
 
     size_t offset;
+
+};
+
+struct Distort : public Effect
+{
+    Distort(ValueObject* amount, ValueObject* type);
+    ~Distort();
+
+    ValueObject* clone() const override;
+
+    void apply(ValueObject* source, double* buffer) override;
+
+protected:
+    void init() override;
+    void compute() override;
+
+private:
+    ValueObject* amount;
+    ValueObject* type;
 
 };
 

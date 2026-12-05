@@ -146,6 +146,7 @@ The basic types can be indicated with the following type names:
    sequence-order
    random-type
    round-direction
+   distort-type
    string
    audio-source
    effect

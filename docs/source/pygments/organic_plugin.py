@@ -32,11 +32,12 @@ class OrganicLexer(RegexLexer):
                 "true", "false",
                 "forward", "backward", "shuffle",
                 "stay", "linear",
-                "nearest", "up", "down"
+                "nearest", "up", "down",
+                "hard-clip", "soft-clip", "hard-fold", "soft-fold"
             ), r"\b", r"\b"), Literal),
             (words((
                 "anything",
-                "sequence-order", "random-type", "round-direction",
+                "sequence-order", "random-type", "round-direction", "distort-type",
                 "number", "boolean", "string",
                 "audio-source", "effect"
             ), r"\b", r"\b"), Keyword.Type),

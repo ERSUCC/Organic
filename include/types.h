@@ -22,6 +22,7 @@ enum struct TypeConstant
     SequenceOrder,
     RandomType,
     RoundDirection,
+    DistortType,
     Number,
     Boolean,
     String,
@@ -96,6 +97,11 @@ struct RandomTypeType : public Type
 struct RoundDirectionType : public Type
 {
     RoundDirectionType();
+};
+
+struct DistortTypeType : public Type
+{
+    DistortTypeType();
 };
 
 struct NumberType : public Type

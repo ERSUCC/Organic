@@ -564,3 +564,69 @@ void Decimate::compute()
 {
     samples->update();
 }
+
+Distort::Distort(ValueObject* amount, ValueObject* type) :
+    amount(amount), type(type) {}
+
+Distort::~Distort()
+{
+    delete amount;
+    delete type;
+}
+
+ValueObject* Distort::clone() const
+{
+    return new Distort(amount->clone(), type->clone());
+}
+
+void Distort::apply(ValueObject* source, double* buffer)
+{
+    const double amountValue = amount->getValue();
+
+    switch (type->getLeafAs<ValueChar>()->value)
+    {
+        case Constants::Distort::HardClip:
+            for (unsigned int i = 0; i < utils->channels; i++)
+            {
+                buffer[i] = fmax(fmin(buffer[i] * amountValue, 1), -1);
+            }
+
+            break;
+
+        case Constants::Distort::SoftClip:
+            for (unsigned int i = 0; i < utils->channels; i++)
+            {
+                buffer[i] = 2 / (1 + exp(-buffer[i] * amountValue)) - 1;
+            }
+
+            break;
+
+        case Constants::Distort::HardFold:
+            for (unsigned int i = 0; i < utils->channels; i++)
+            {
+                buffer[i] = 2 * asin(sin(Utils::pi * buffer[i] * amountValue)) / Utils::pi;
+            }
+
+            break;
+
+        case Constants::Distort::SoftFold:
+            for (unsigned int i = 0; i < utils->channels; i++)
+            {
+                buffer[i] = sin(Utils::twoPi * buffer[i] * amountValue);
+            }
+
+            break;
+    }
+}
+
+void Distort::init()
+{
+    amount->start(startTime);
+    type->start(startTime);
+}
+
+void Distort::compute()
+{
+    amount->update();
+    type->update();
+}

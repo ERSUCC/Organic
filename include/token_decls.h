@@ -60,6 +60,7 @@ struct AllPass;
 struct LowPass;
 struct Reverb;
 struct Decimate;
+struct Distort;
 struct CallUser;
 struct CallAlias;
 struct AddAlias;

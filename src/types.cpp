@@ -89,6 +89,9 @@ RandomTypeType::RandomTypeType() :
 RoundDirectionType::RoundDirectionType() :
     Type(TypeConstant::RoundDirection, "a round direction constant", "round direction constants") {}
 
+DistortTypeType::DistortTypeType() :
+    Type(TypeConstant::DistortType, "a distort type constant", "distort type constants") {}
+
 NumberType::NumberType() :
     Type(TypeConstant::Number, "a number", "numbers") {}
 

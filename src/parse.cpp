@@ -46,7 +46,8 @@ static std::unordered_map<std::string, std::function<UniqueToken<Call> (const So
     { "all-pass", CALL(AllPass) },
     { "low-pass", CALL(LowPass) },
     { "reverb", CALL(Reverb) },
-    { "decimate", CALL(Decimate) }
+    { "decimate", CALL(Decimate) },
+    { "distort", CALL(Distort) }
 };
 
 ParserContext::ParserContext(ParserContext* parent, const ContextType& type, const std::string& name, const std::vector<UniqueToken<InputDef>>& inputs) :
