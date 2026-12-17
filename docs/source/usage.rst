@@ -26,7 +26,7 @@ Option Details
 .. option:: --info
 
    Display configuration info before running the program. This includes the values of each internal option listed here,
-   as well as the version number.
+   the version number, and the selected audio input and output devices.
 
 .. option:: --time <time>
 
