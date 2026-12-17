@@ -36,7 +36,7 @@ struct Utils
 
     static void printUsage();
     static void printVersion();
-    static void printInfo();
+    static void printInfo(const std::optional<std::string>& input, const std::optional<std::string>& output);
     static void setWarnLevel(const WarnLevel& level);
 
     static void argumentWarning(const std::string& message);

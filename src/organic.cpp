@@ -12,11 +12,6 @@ Organic::Organic(const ProgramOptions& options) :
 
     utils->setSeed(options.seed);
 
-    if (options.info.value_or(false))
-    {
-        Utils::printInfo();
-    }
-
     const Path& path = options.programPath.value();
 
     const FileProvider* source = FileProvider::create(path);
@@ -131,6 +126,11 @@ void Organic::startExport()
         Utils::argumentWarning("The specified program uses audio input, which is not compatible with the \"--export\" option. Did you mean to use \"--record\" instead?");
     }
 
+    if (options.info.value_or(false))
+    {
+        Utils::printInfo(std::nullopt, std::nullopt);
+    }
+
     const size_t steps = (options.time.value() / 1000) * utils->sampleRate;
     const size_t frames = steps * utils->channels;
 
@@ -207,6 +207,21 @@ void Organic::preparePlayback(RtAudio& audio, RtAudioCallback callback)
     if (audio.openStream(&outParams, inParamsRef, RTAUDIO_FLOAT64, utils->sampleRate, &utils->bufferLength, callback))
     {
         throw OrganicAudioException(audio.getErrorText());
+    }
+
+    if (options.info.value_or(false))
+    {
+        const std::string output = audio.getDeviceInfo(outParams.deviceId).name;
+
+        if (inputManager->active())
+        {
+            Utils::printInfo(audio.getDeviceInfo(inParams.deviceId).name, output);
+        }
+
+        else
+        {
+            Utils::printInfo(std::nullopt, output);
+        }
     }
 
     program->start(0);

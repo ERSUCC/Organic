@@ -32,7 +32,7 @@ void Utils::printVersion()
     std::cout << "Organic v" << ORGANIC_VERSION << "\n";
 }
 
-void Utils::printInfo()
+void Utils::printInfo(const std::optional<std::string>& input, const std::optional<std::string>& output)
 {
     Utils* utils = Utils::get();
 
@@ -41,6 +41,16 @@ void Utils::printInfo()
     std::cout << "Sample Rate: " << utils->sampleRate << "\n";
     std::cout << "Buffer Length: " << utils->bufferLength << "\n";
     std::cout << "Random Seed: " << utils->seed << "\n";
+
+    if (input)
+    {
+        std::cout << "Input Device: " << input.value() << "\n";
+    }
+
+    if (output)
+    {
+        std::cout << "Output Device: " << output.value() << "\n";
+    }
 
     utils->firstPrint = false;
 }
