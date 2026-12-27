@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "controller.h"
@@ -17,15 +18,34 @@
 #include "types.h"
 #include "utils.h"
 
+struct InputContext
+{
+    InputContext(InputContext* parent, const std::unordered_map<const Parser::InputDef*, Engine::ValueObject*>& inputs);
+
+    Engine::Input* createInput(const Parser::InputDef* definition);
+
+    InputContext* parent;
+
+    Engine::InputMap* inputMap;
+
+private:
+    const std::unordered_map<const Parser::InputDef*, Engine::ValueObject*> inputs;
+
+};
+
 struct LambdaContext
 {
-    LambdaContext(LambdaContext* parent, const std::vector<std::string>& inputs, std::vector<Engine::ValueObject*>& variables);
+    LambdaContext(LambdaContext* parent, const std::unordered_set<std::string>& inputs);
 
-    Engine::Fillable* findFillable(const std::string& input);
+    Engine::Fillable* createFillable(const std::string& input);
 
     LambdaContext* parent;
 
-    Engine::InputMap* inputs;
+    Engine::FillableMap* inputMap;
+
+private:
+    const std::unordered_set<std::string> inputs;
+
 };
 
 struct TokenTransformer
@@ -104,9 +124,7 @@ private:
 
     Engine::ValueObject* transformArgument(const Parser::ArgumentList* arguments, const std::string& name);
 
-    Engine::Lambda* fillArgument(const Parser::ArgumentList* arguments, const std::string& name, const std::vector<std::string>& inputs);
-
-    void setVariable(const Parser::Identifier* name, Engine::ValueObject* value);
+    Engine::Lambda* fillArgument(const Parser::ArgumentList* arguments, const std::string& name, const std::unordered_set<std::string>& inputs);
 
     template <typename T> Engine::ValueObject* foldAlias(Engine::ValueObject* a, Engine::ValueObject* b, const std::function<double(const double, const double)>& op) const
     {
@@ -130,10 +148,11 @@ private:
 
     Engine::InputManager* inputManager;
 
-    std::unordered_map<const Parser::Identifier*, Engine::ValueObject*> currentVariables;
+    std::unordered_map<const Parser::VariableDef*, Engine::ValueObject*> currentVariables;
 
     std::vector<Engine::ValueObject*> allVariables;
 
-    LambdaContext* context = nullptr;
+    InputContext* inputContext = nullptr;
+    LambdaContext* lambdaContext = nullptr;
 
 };

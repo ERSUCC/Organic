@@ -143,7 +143,7 @@ private:
 
 struct Variable : public ValueObject
 {
-    Variable(ValueObject* value, const bool unique);
+    Variable(ValueObject* value);
 
     ValueObject* clone() const override;
 
@@ -157,18 +157,47 @@ protected:
     void init() override;
     void compute() override;
 
-private:
     ValueObject* value;
-
-    const bool unique;
 
 };
 
 struct InputMap;
 
-struct Fillable : public ValueObject
+struct Input : public Variable
 {
-    Fillable(InputMap* inputs, const std::string& input, ValueObject* value);
+    Input(ValueObject* value, InputMap* inputs);
+
+    ValueObject* clone() const override;
+
+private:
+    InputMap* inputs;
+
+};
+
+struct InputMap
+{
+    ~InputMap();
+
+    InputMap* clone();
+
+    Input* addInput(ValueObject* value);
+    Input* cloneInput(ValueObject* value);
+
+    void resetCloned();
+
+private:
+    std::unordered_set<ValueObject*> values;
+
+    InputMap* clonedMap;
+
+    std::unordered_map<const ValueObject*, ValueObject*> clonedValues;
+
+};
+
+struct Call : public ValueObject
+{
+    Call(InputMap* inputs, ValueObject* value);
+    ~Call();
 
     ValueObject* clone() const override;
 
@@ -177,8 +206,6 @@ struct Fillable : public ValueObject
     ValueObject* getLeaf() override;
 
     void getLeaves(std::unordered_set<ValueObject*>& leaves) override;
-
-    ValueObject* value;
 
 protected:
     void init() override;
@@ -187,40 +214,44 @@ protected:
 private:
     InputMap* inputs;
 
-    const std::string input;
+    ValueObject* value;
 
 };
 
-struct InputMap
+struct FillableMap;
+
+struct Fillable : public Variable
 {
-    InputMap(const std::unordered_map<std::string, Engine::Fillable*>& inputs = {});
+    Fillable(ValueObject* value, FillableMap* inputs);
 
-    InputMap* clone();
+    ValueObject* clone() const override;
 
-    inline bool contains(const std::string& input) const
-    {
-        return inputs.count(input);
-    }
+    void setValue(ValueObject* value);
 
-    inline Fillable* getInput(const std::string& input) const
-    {
-        return inputs.at(input);
-    }
+private:
+    FillableMap* inputs;
+
+};
+
+struct FillableMap
+{
+    FillableMap* clone();
 
     Fillable* addInput(const std::string& input);
-    Fillable* cloneInput(const std::string& input, ValueObject* value);
+    Fillable* cloneInput(const Fillable* fillable) const;
 
     void setInput(const std::string& input, ValueObject* value);
 
 private:
-    std::unordered_map<std::string, Engine::Fillable*> inputs;
-    std::unordered_map<std::string, Engine::Fillable*> cloned;
+    std::unordered_map<std::string, std::vector<Fillable*>> fillables;
+
+    std::unordered_map<const Fillable*, Fillable*> clonedFillables;
 
 };
 
 struct Lambda : public ValueObject
 {
-    Lambda(InputMap* inputs, ValueObject* value);
+    Lambda(FillableMap* inputs, ValueObject* value);
     ~Lambda();
 
     ValueObject* clone() const override;
@@ -238,7 +269,7 @@ protected:
     void compute() override;
 
 private:
-    InputMap* inputs;
+    FillableMap* inputs;
 
     ValueObject* value;
 

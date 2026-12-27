@@ -262,9 +262,9 @@ private:
 
 };
 
-struct Input : public AudioSource
+struct InputSource : public AudioSource
 {
-    Input(InputManager* manager, ValueObject* volume, ValueObject* pan, MultiList* effects);
+    InputSource(InputManager* manager, ValueObject* volume, ValueObject* pan, MultiList* effects);
 
     ValueObject* clone() const override;
 

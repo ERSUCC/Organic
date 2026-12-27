@@ -1624,9 +1624,11 @@ void Map::compute()
 
         for (ValueObject* value : currentList->objects)
         {
-            function->setInput("value", value);
+            Lambda* cloned = function->cloneAs<Lambda>();
 
-            newValues.push_back(function->clone());
+            cloned->setInput("value", value);
+
+            newValues.push_back(cloned);
         }
 
         mapped[currentList] = new List(newValues);

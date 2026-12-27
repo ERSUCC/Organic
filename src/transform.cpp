@@ -4,28 +4,30 @@
 #define ARG(name) transformArgument(token->arguments, name)
 #define FILL_ARG(name, inputs) fillArgument(token->arguments, name, inputs)
 
-LambdaContext::LambdaContext(LambdaContext* parent, const std::vector<std::string>& inputs, std::vector<Engine::ValueObject*>& variables) :
-    parent(parent), inputs(new Engine::InputMap())
+InputContext::InputContext(InputContext* parent, const std::unordered_map<const Parser::InputDef*, Engine::ValueObject*>& inputs) :
+    parent(parent), inputs(inputs), inputMap(new Engine::InputMap()) {}
+
+Engine::Input* InputContext::createInput(const Parser::InputDef* definition)
 {
-    for (const std::string& input : inputs)
+    if (inputs.count(definition))
     {
-        variables.push_back(this->inputs->addInput(input)->value);
+        return inputMap->addInput(inputs.at(definition));
     }
+
+    return parent->createInput(definition);
 }
 
-Engine::Fillable* LambdaContext::findFillable(const std::string& name)
+LambdaContext::LambdaContext(LambdaContext* parent, const std::unordered_set<std::string>& inputs) :
+    parent(parent), inputs(inputs), inputMap(new Engine::FillableMap()) {}
+
+Engine::Fillable* LambdaContext::createFillable(const std::string& input)
 {
-    if (inputs->contains(name))
+    if (inputs.count(input))
     {
-        return inputs->getInput(name);
+        return inputMap->addInput(input);
     }
 
-    if (parent)
-    {
-        return parent->findFillable(name);
-    }
-
-    return nullptr;
+    return parent->createFillable(input);
 }
 
 TokenTransformer::TokenTransformer(const Path& sourcePath, Engine::InputManager* inputManager) :
@@ -33,11 +35,20 @@ TokenTransformer::TokenTransformer(const Path& sourcePath, Engine::InputManager*
 
 TokenTransformer::~TokenTransformer()
 {
-    while (context)
+    while (inputContext)
     {
-        const LambdaContext* current = context;
+        const InputContext* current = inputContext;
 
-        context = context->parent;
+        inputContext = inputContext->parent;
+
+        delete current;
+    }
+
+    while (lambdaContext)
+    {
+        const LambdaContext* current = lambdaContext;
+
+        lambdaContext = lambdaContext->parent;
 
         delete current;
     }
@@ -45,7 +56,7 @@ TokenTransformer::~TokenTransformer()
 
 Engine::ValueObject* TokenTransformer::transform(const Parser::Fillable* token)
 {
-    return context->findFillable(token->name);
+    return lambdaContext->createFillable(token->name);
 }
 
 Engine::ValueObject* TokenTransformer::transform(const Parser::Value* token)
@@ -70,26 +81,30 @@ Engine::ValueObject* TokenTransformer::transform(const Parser::String* token)
 
 Engine::ValueObject* TokenTransformer::transform(const Parser::VariableDef* token)
 {
-    setVariable(token, token->value->transform(this));
+    Engine::ValueObject* value = token->value->transform(this);
+
+    currentVariables[token] = value;
+
+    allVariables.push_back(value);
 
     return nullptr;
 }
 
 Engine::ValueObject* TokenTransformer::transform(const Parser::VariableRef* token)
 {
-    Engine::ValueObject* value = currentVariables[token->definition];
+    Engine::ValueObject* value = currentVariables.at(token->definition);
 
     if (const Engine::Value* valueConst = dynamic_cast<Engine::Value*>(value))
     {
         return new Engine::Value(valueConst->value);
     }
 
-    return new Engine::Variable(value, false);
+    return new Engine::Variable(value);
 }
 
 Engine::ValueObject* TokenTransformer::transform(const Parser::InputRef* token)
 {
-    return new Engine::Variable(currentVariables[token->definition], true);
+    return inputContext->createInput(token->definition);
 }
 
 Engine::ValueObject* TokenTransformer::transform(const Parser::List* token)
@@ -279,7 +294,7 @@ Engine::ValueObject* TokenTransformer::transform(const Parser::Granulate* token)
 
 Engine::ValueObject* TokenTransformer::transform(const Parser::Input* token)
 {
-    return new Engine::Input(inputManager, ARG("volume"), ARG("pan"), new Engine::MultiList(ARG("effects")));
+    return new Engine::InputSource(inputManager, ARG("volume"), ARG("pan"), new Engine::MultiList(ARG("effects")));
 }
 
 Engine::ValueObject* TokenTransformer::transform(const Parser::Group* token)
@@ -329,17 +344,29 @@ Engine::ValueObject* TokenTransformer::transform(const Parser::Distort* token)
 
 Engine::ValueObject* TokenTransformer::transform(const Parser::CallUser* token)
 {
+    std::unordered_map<const Parser::InputDef*, Engine::ValueObject*> inputs;
+
     for (const Parser::InputDef* input : token->function->inputs)
     {
-        setVariable(input, transformArgument(token->arguments, input->string()));
+        inputs[input] = transformArgument(token->arguments, input->string());
     }
+
+    inputContext = new InputContext(inputContext, inputs);
 
     for (size_t i = 0; i < token->function->program->instructions.size() - 1; i++)
     {
         delete token->function->program->instructions[i]->transform(this);
     }
 
-    return token->function->program->instructions.back()->transform(this);
+    Engine::Call* call = new Engine::Call(inputContext->inputMap, token->function->program->instructions.back()->transform(this));
+
+    const InputContext* current = inputContext;
+
+    inputContext = inputContext->parent;
+
+    delete current;
+
+    return call;
 }
 
 Engine::ValueObject* TokenTransformer::transform(const Parser::AddAlias* token)
@@ -452,24 +479,17 @@ Engine::ValueObject* TokenTransformer::transformArgument(const Parser::ArgumentL
     return findArgument(arguments, name)->transform(this);
 }
 
-Engine::Lambda* TokenTransformer::fillArgument(const Parser::ArgumentList* arguments, const std::string& name, const std::vector<std::string>& inputs)
+Engine::Lambda* TokenTransformer::fillArgument(const Parser::ArgumentList* arguments, const std::string& name, const std::unordered_set<std::string>& inputs)
 {
-    context = new LambdaContext(context, inputs, allVariables);
+    lambdaContext = new LambdaContext(lambdaContext, inputs);
 
-    Engine::Lambda* argument = new Engine::Lambda(context->inputs, transformArgument(arguments, name));
+    Engine::Lambda* argument = new Engine::Lambda(lambdaContext->inputMap, transformArgument(arguments, name));
 
-    const LambdaContext* current = context;
+    const LambdaContext* current = lambdaContext;
 
-    context = context->parent;
+    lambdaContext = lambdaContext->parent;
 
     delete current;
 
     return argument;
-}
-
-void TokenTransformer::setVariable(const Parser::Identifier* name, Engine::ValueObject* value)
-{
-    currentVariables[name] = value;
-
-    allVariables.push_back(value);
 }

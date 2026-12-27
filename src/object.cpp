@@ -185,17 +185,12 @@ void MultiList::compute()
     }
 }
 
-Variable::Variable(ValueObject* value, const bool unique) :
-    value(value), unique(unique) {}
+Variable::Variable(ValueObject* value) :
+    value(value) {}
 
 ValueObject* Variable::clone() const
 {
-    if (unique)
-    {
-        return value->clone();
-    }
-
-    return new Variable(value, false);
+    return new Variable(value);
 }
 
 double Variable::getValue() const
@@ -238,90 +233,159 @@ void Variable::compute()
     }
 }
 
-Fillable::Fillable(InputMap* inputs, const std::string& input, ValueObject* value) :
-    inputs(inputs), input(input), value(value) {}
+Input::Input(ValueObject* value, InputMap* inputs) :
+    Variable(value), inputs(inputs) {}
 
-ValueObject* Fillable::clone() const
+ValueObject* Input::clone() const
 {
-    return inputs->cloneInput(input, value);
+    return inputs->cloneInput(value);
 }
 
-double Fillable::getValue() const
+InputMap::~InputMap()
 {
-    if (!enabled)
+    for (const ValueObject* value : values)
     {
-        return 0;
+        delete value;
+    }
+}
+
+InputMap* InputMap::clone()
+{
+    clonedMap = new InputMap();
+
+    for (const ValueObject* value : values)
+    {
+        clonedValues[value] = value->clone();
     }
 
+    return clonedMap;
+}
+
+Input* InputMap::addInput(ValueObject* value)
+{
+    values.insert(value);
+
+    return new Input(value, this);
+}
+
+Input* InputMap::cloneInput(ValueObject* value)
+{
+    if (clonedValues.count(value))
+    {
+        return clonedMap->addInput(clonedValues.at(value));
+    }
+
+    return new Input(value, this);
+}
+
+void InputMap::resetCloned()
+{
+    clonedValues.clear();
+}
+
+Call::Call(InputMap* inputs, ValueObject* value) :
+    inputs(inputs), value(value) {}
+
+Call::~Call()
+{
+    delete inputs;
+    delete value;
+}
+
+ValueObject* Call::clone() const
+{
+    InputMap* clonedMap = inputs->clone();
+
+    ValueObject* clonedValue = value->clone();
+
+    inputs->resetCloned();
+
+    return new Call(clonedMap, clonedValue);
+}
+
+double Call::getValue() const
+{
     return value->getValue();
 }
 
-ValueObject* Fillable::getLeaf()
+ValueObject* Call::getLeaf()
 {
-    if (!enabled)
-    {
-        return nullptr;
-    }
-
     return value->getLeaf();
 }
 
-void Fillable::getLeaves(std::unordered_set<ValueObject*>& leaves)
+void Call::getLeaves(std::unordered_set<ValueObject*>& leaves)
 {
     value->getLeaves(leaves);
 }
 
-void Fillable::init()
+void Call::init()
 {
     value->start(startTime);
 }
 
-void Fillable::compute()
+void Call::compute()
 {
     value->update();
+}
 
-    if (!value->enabled)
+Fillable::Fillable(ValueObject* value, FillableMap* inputs) :
+    Variable(value), inputs(inputs) {}
+
+ValueObject* Fillable::clone() const
+{
+    return inputs->cloneInput(this);
+}
+
+void Fillable::setValue(ValueObject* value)
+{
+    this->value = value;
+}
+
+FillableMap* FillableMap::clone()
+{
+    FillableMap* clonedMap = new FillableMap();
+
+    clonedFillables.clear();
+
+    for (const std::pair<std::string, std::vector<Fillable*>>& pair : fillables)
     {
-        stop(value->getStopTime());
+        for (const Fillable* fillable : pair.second)
+        {
+            clonedFillables[fillable] = clonedMap->addInput(pair.first);
+        }
+    }
+
+    return clonedMap;
+}
+
+Fillable* FillableMap::addInput(const std::string& input)
+{
+    Fillable* fillable = new Fillable(Defaults::get<ValueObject>(), this);
+
+    fillables[input].push_back(fillable);
+
+    return fillable;
+}
+
+Fillable* FillableMap::cloneInput(const Fillable* fillable) const
+{
+    return clonedFillables.at(fillable);
+}
+
+void FillableMap::setInput(const std::string& input, ValueObject* value)
+{
+    if (!fillables.count(input))
+    {
+        return;
+    }
+
+    for (Fillable* fillable : fillables.at(input))
+    {
+        fillable->setValue(value);
     }
 }
 
-InputMap::InputMap(const std::unordered_map<std::string, Fillable*>& inputs) :
-    inputs(inputs) {}
-
-InputMap* InputMap::clone()
-{
-    InputMap* map = new InputMap(cloned);
-
-    cloned.clear();
-
-    return map;
-}
-
-Fillable* InputMap::addInput(const std::string& input)
-{
-    Fillable* fillable = new Fillable(this, input, new ValueObject());
-
-    inputs[input] = fillable;
-
-    return fillable;
-}
-
-Fillable* InputMap::cloneInput(const std::string& input, ValueObject* value)
-{
-    Fillable* fillable = new Fillable(this, input, value);
-
-    cloned[input] = fillable;
-
-    return fillable;
-}
-
-void InputMap::setInput(const std::string& input, ValueObject* value)
-{
-    inputs.at(input)->value = value;
-}
-
-Lambda::Lambda(InputMap* inputs, ValueObject* value) :
+Lambda::Lambda(FillableMap* inputs, ValueObject* value) :
     inputs(inputs), value(value) {}
 
 Lambda::~Lambda()
@@ -332,9 +396,9 @@ Lambda::~Lambda()
 
 ValueObject* Lambda::clone() const
 {
-    ValueObject* cloned = value->clone();
+    FillableMap* cloned = inputs->clone();
 
-    return new Lambda(inputs->clone(), cloned);
+    return new Lambda(cloned, value->clone());
 }
 
 double Lambda::getValue() const

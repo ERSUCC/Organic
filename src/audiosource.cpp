@@ -641,25 +641,25 @@ void Granulate::compute()
     }
 }
 
-Input::Input(InputManager* manager, ValueObject* volume, ValueObject* pan, MultiList* effects) :
+InputSource::InputSource(InputManager* manager, ValueObject* volume, ValueObject* pan, MultiList* effects) :
     AudioSource(volume, pan, effects), manager(manager)
 {
     manager->activate();
 }
 
-ValueObject* Input::clone() const
+ValueObject* InputSource::clone() const
 {
-    return new Input(manager, volume->clone(), pan->clone(), effects->cloneAs<MultiList>());
+    return new InputSource(manager, volume->clone(), pan->clone(), effects->cloneAs<MultiList>());
 }
 
-void Input::init()
+void InputSource::init()
 {
     volume->start(startTime);
     pan->start(startTime);
     effects->start(startTime);
 }
 
-void Input::compute()
+void InputSource::compute()
 {
     volume->update();
     pan->update();
