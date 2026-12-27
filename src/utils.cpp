@@ -1,9 +1,9 @@
 #include "utils.h"
 
+Utils* Utils::instance = nullptr;
+
 Utils* Utils::get()
 {
-    static Utils* instance;
-
     if (!instance)
     {
         instance = new Utils();
@@ -14,8 +14,6 @@ Utils* Utils::get()
 
 void Utils::deinit()
 {
-    static Utils* instance;
-
     delete instance;
 
     instance = nullptr;
