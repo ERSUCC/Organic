@@ -67,7 +67,7 @@ void TestTokenizer::checkList(const OTest* info)
         failWithError(e);
     }
 
-    if (!tokens->peek()->eof())
+    if (tokens && !tokens->peek()->eof())
     {
         fail("Unexpected token in tokenized list: '" + tokens->peek()->string() + "'");
     }

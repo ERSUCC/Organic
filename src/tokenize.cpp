@@ -517,6 +517,16 @@ const Token* Tokenizer::tokenizeFillable()
 
     std::string name;
 
+    if (current >= source->length() || isspace(source->get(current)) || source->get(current) == '|')
+    {
+        throw OrganicParseException("Expected a fillable value name after \"|\".", SourceLocation(source, current, current));
+    }
+
+    if (!isalpha(source->get(current)) && source->get(current) != '_')
+    {
+        throw OrganicParseException("Expected a fillable value name after \"|\", but received \"" + source->get(current, 1) + "\".", SourceLocation(source, current, current));
+    }
+
     while (current < source->length() && (isalnum(source->get(current)) || source->get(current) == '-' || source->get(current) == '_'))
     {
         name += source->get(current++);

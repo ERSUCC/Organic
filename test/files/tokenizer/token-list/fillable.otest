@@ -20,7 +20,7 @@ oscillator(frequency: 440, waveform: 1 + |phase| - 42)
 
 ---
 
-name = "fillable value in nested call"
+name = "Fillable value in nested call"
 tokens = [
     'oscillator', '(', 'frequency', ':', '440', ',', 'waveform', ':', 'get-wave', '(', 'phase', ':', '|phase|', ')', ')'
 ]

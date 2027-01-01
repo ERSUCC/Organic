@@ -97,6 +97,39 @@ error = 'Unrecognized symbol "$".'
 
 ---
 
+name = "Empty fillable value"
+line = 2
+character = 2
+error = 'Expected a fillable value name after "|".'
+
+---
+
+||
+
+---
+
+name = "Whitespace in fillable value"
+line = 2
+character = 2
+error = 'Expected a fillable value name after "|".'
+
+---
+
+| |
+
+---
+
+name = "Non-identifier in fillable value"
+line = 2
+character = 2
+error = 'Expected a fillable value name after "|", but received "0".'
+
+---
+
+|0|
+
+---
+
 name = "Invalid symbol in assignment"
 line = 2
 character = 8

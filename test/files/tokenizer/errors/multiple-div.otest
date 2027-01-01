@@ -12,7 +12,7 @@ error = "Numbers cannot contain more than one decimal point."
 name = "Extra pipe in fillable value"
 line = 2
 character = 8
-error = 'Expected "|" after a fillable value name.'
+error = 'Expected a fillable value name after "|".'
 
 ---
 
