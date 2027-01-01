@@ -53,6 +53,14 @@ void TypeResolver::resolveTypes(const FunctionDef* token)
     }
 }
 
+void TypeResolver::resolveTypes(const Fillable* token)
+{
+    if (!context->findType(dynamic_cast<const FillableType*>(token->type().get())))
+    {
+        throw OrganicParseException("There is no fillable value available with the name \"" + token->name + "\".", token->location);
+    }
+}
+
 void TypeResolver::resolveTypes(const List* token)
 {
     for (const Token* value : token->values)
@@ -517,14 +525,7 @@ void TypeResolver::resolveArgumentTypes(ArgumentList* arguments, const std::stri
                 throw OrganicParseException("Expected " + expectedType->singular() + " for input \"" + name + "\", but received " + argumentType->singular() + ".", argument->value->location);
             }
 
-            const FillableType* fillable = dynamic_cast<const FillableType*>(argumentType.get());
-
-            if (fillableTypes.count(fillable->token))
-            {
-                throw OrganicParseException("Expected " + expectedType->singular() + " for input \"" + name + "\", but received " + fillableTypes.at(fillable->token)->singular() + ".", argument->value->location);
-            }
-
-            throw OrganicParseException("There is no fillable value available with the name \"" + fillable->input + "\".", argument->value->location);
+            throw OrganicParseException("Expected " + expectedType->singular() + " for input \"" + name + "\", but received " + fillableTypes.at(argument->value.get())->singular() + ".", argument->value->location);
         }
 
         FillContext* current = context;

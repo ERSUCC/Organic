@@ -261,6 +261,11 @@ void FunctionDef::resolveTypes(TypeResolver* visitor) const
 Fillable::Fillable(const SourceLocation& location, const std::string& name) :
     Token(location, new FillableType(this, name)), name(name) {}
 
+void Fillable::resolveTypes(TypeResolver* visitor) const
+{
+    return visitor->resolveTypes(this);
+}
+
 Engine::ValueObject* Fillable::transform(TokenTransformer* visitor) const
 {
     return visitor->transform(this);

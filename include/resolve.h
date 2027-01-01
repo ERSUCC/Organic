@@ -17,6 +17,7 @@ struct TypeResolver
 
     void resolveTypes(const VariableDef* token);
     void resolveTypes(const FunctionDef* token);
+    void resolveTypes(const Fillable* token);
     void resolveTypes(const List* token);
     void resolveTypes(const ParenthesizedExpression* token);
     void resolveTypes(const Negate* token);

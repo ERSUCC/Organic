@@ -1,3 +1,38 @@
+name = "Lone fillable value"
+line = 2
+character = 1
+error = 'There is no fillable value available with the name "phase".'
+
+---
+
+|phase|
+
+---
+
+name = "Return non-existent fillable value from function"
+line = 3
+character = 5
+error = 'There is no fillable value available with the name "phase".'
+
+---
+
+test() = {
+    |phase|
+}
+
+---
+
+name = "Use non-existent fillable value in expression"
+line = 2
+character = 8
+error = 'There is no fillable value available with the name "phase".'
+
+---
+
+test = |phase| + 1
+
+---
+
 name = "Use fillable value before fillable context"
 line = 2
 character = 17

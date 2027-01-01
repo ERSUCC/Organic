@@ -310,6 +310,8 @@ struct Fillable : public Token
 {
     Fillable(const SourceLocation& location, const std::string& name);
 
+    void resolveTypes(TypeResolver* visitor) const override;
+
     Engine::ValueObject* transform(TokenTransformer* visitor) const override;
 
     const std::string name;
