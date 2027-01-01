@@ -27,6 +27,11 @@ void Program::processAudioSources(double* buffer) const
         audioSource->update();
         audioSource->getLeafAs<AudioSource>()->fillBuffer(buffer);
     }
+
+    for (size_t i = 0; i < utils->channels; i++)
+    {
+        buffer[i] *= 0.5;
+    }
 }
 
 void Program::init()

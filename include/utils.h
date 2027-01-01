@@ -51,6 +51,7 @@ struct Utils
     static constexpr double twoPi = M_PI * 2;
     static constexpr double e = M_E;
     static constexpr double infinity = std::numeric_limits<double>::infinity();
+    static constexpr double sqrt2 = M_SQRT2;
 
     unsigned int channels;
     unsigned int sampleRate;

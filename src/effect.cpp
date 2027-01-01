@@ -296,10 +296,10 @@ void LowPass::apply(ValueObject* source, double* buffer)
 
     const double omega = tan(Utils::pi * threshold->getValue() / utils->sampleRate);
     const double omega2 = omega * omega;
-    const double c = 1 + sqrt(2) * omega + omega2;
+    const double c = 1 + utils->sqrt2 * omega + omega2;
     const double a = omega2 / c;
     const double b1 = 2 * (omega2 - 1) / c;
-    const double b2 = (1 - sqrt(2) * omega + omega2) / c;
+    const double b2 = (1 - utils->sqrt2 * omega + omega2) / c;
 
     for (size_t i = 0; i < utils->channels; i++)
     {
@@ -359,11 +359,11 @@ DelayLine::DelayLine(const size_t length)
 
     const double omega = tan(Utils::pi * 5000 / utils->sampleRate);
     const double omega2 = omega * omega;
-    const double c = 1 + sqrt(2) * omega + omega2;
+    const double c = 1 + utils->sqrt2 * omega + omega2;
 
     c0 = omega2 / c;
     c1 = 2 * (omega2 - 1) / c;
-    c2 = (1 - sqrt(2) * omega + omega2) / c;
+    c2 = (1 - utils->sqrt2 * omega + omega2) / c;
 }
 
 DelayLine::~DelayLine()

@@ -27,6 +27,21 @@ ValueObject* AudioSource::clone() const
 
 void AudioSource::fillBuffer(double* buffer)
 {
+    const double volumeValue = volume->getValue();
+
+    for (size_t i = 0; i < utils->channels; i++)
+    {
+        effectBuffer[i] *= volumeValue;
+    }
+
+    if (utils->channels == 2)
+    {
+        const double panValue = (pan->getValue() + 1) * utils->pi / 4;
+
+        effectBuffer[0] = effectBuffer[0] * cos(panValue) * utils->sqrt2;
+        effectBuffer[1] = effectBuffer[1] * sin(panValue) * utils->sqrt2;
+    }
+
     for (ValueObject* object : effects->getLeafAs<List>()->objects)
     {
         object->getLeafAs<Effect>()->apply(this, effectBuffer);
@@ -119,18 +134,11 @@ void Oscillator::compute()
 
     lastVolume = volumeValue;
 
-    const double panValue = pan->getValue();
-    const double value = volumeValue * getValue();
+    const double value = getValue();
 
-    if (utils->channels == 1)
+    for (size_t i = 0; i < utils->channels; i++)
     {
-        effectBuffer[0] = value;
-    }
-
-    else
-    {
-        effectBuffer[0] = value * (1 - panValue) / 2;
-        effectBuffer[1] = value * (panValue + 1) / 2;
+        effectBuffer[i] = value;
     }
 }
 
@@ -292,18 +300,11 @@ void Noise::compute()
     pan->update();
     effects->update();
 
-    const double value = volume->getValue() * udist(utils->rng);
-    const double panValue = pan->getValue();
+    const double value = udist(utils->rng);
 
-    if (utils->channels == 1)
+    for (size_t i = 0; i < utils->channels; i++)
     {
-        effectBuffer[0] = value;
-    }
-
-    else
-    {
-        effectBuffer[0] = value * (1 - panValue) / 2;
-        effectBuffer[1] = value * (panValue + 1) / 2;
+        effectBuffer[i] = value;
     }
 }
 
@@ -343,8 +344,7 @@ void Sample::compute()
     start->update();
     length->update();
 
-    const double volumeValue = volume->getValue();
-    const double panValue = pan->getValue();
+    memset(effectBuffer, 0, sizeof(double) * utils->channels);
 
     const Resource* resourceLeaf = resource->getLeafAs<Resource>();
 
@@ -352,15 +352,9 @@ void Sample::compute()
 
     if (index < resourceLeaf->length)
     {
-        if (utils->channels == 1)
+        for (size_t i = 0; i < utils->channels; i++)
         {
-            effectBuffer[0] = volumeValue * resourceLeaf->samples[index];
-        }
-
-        else
-        {
-            effectBuffer[0] = volumeValue * resourceLeaf->samples[index] * (1 - panValue) / 2;
-            effectBuffer[1] = volumeValue * resourceLeaf->samples[index + 1] * (panValue + 1) / 2;
+            effectBuffer[i] = resourceLeaf->samples[index + i];
         }
     }
 
@@ -625,19 +619,11 @@ void Granulate::compute()
 
     grainList->apply(effectBuffer, lengthValue, grainsValue);
 
-    const double volumeValue = volume->getValue() / fmax(1.3 * sqrt(grainList->getTotalLength()), 1);
+    const double scale = fmax(1.3 * sqrt(grainList->getTotalLength()), 1);
 
     for (size_t i = 0; i < utils->channels; i++)
     {
-        effectBuffer[i] *= volumeValue;
-    }
-
-    const double panValue = pan->getValue();
-
-    if (utils->channels == 2)
-    {
-        effectBuffer[0] = effectBuffer[0] * (1 - panValue) / 2;
-        effectBuffer[1] = effectBuffer[1] * (1 + panValue) / 2;
+        effectBuffer[i] /= scale;
     }
 }
 
@@ -666,21 +652,6 @@ void InputSource::compute()
     effects->update();
 
     manager->readInput(effectBuffer);
-
-    const double volumeValue = volume->getValue();
-
-    for (size_t i = 0; i < utils->channels; i++)
-    {
-        effectBuffer[i] *= volumeValue;
-    }
-
-    const double panValue = pan->getValue();
-
-    if (utils->channels == 2)
-    {
-        effectBuffer[0] = effectBuffer[0] * (1 - panValue) / 2;
-        effectBuffer[1] = effectBuffer[1] * (1 + panValue) / 2;
-    }
 }
 
 Group::Group(ValueObject* volume, ValueObject* pan, MultiList* effects, MultiList* sources) :
@@ -716,20 +687,5 @@ void Group::compute()
     for (ValueObject* source : sources->getLeafAs<List>()->objects)
     {
         source->getLeafAs<AudioSource>()->fillBuffer(effectBuffer);
-    }
-
-    const double volumeValue = volume->getValue();
-
-    for (size_t i = 0; i < utils->channels; i++)
-    {
-        effectBuffer[i] *= volumeValue;
-    }
-
-    const double panValue = pan->getValue();
-
-    if (utils->channels == 2)
-    {
-        effectBuffer[0] = effectBuffer[0] * (1 - panValue) / 2;
-        effectBuffer[1] = effectBuffer[1] * (1 + panValue) / 2;
     }
 }
