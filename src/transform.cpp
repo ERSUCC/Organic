@@ -355,7 +355,12 @@ Engine::ValueObject* TokenTransformer::transform(const Parser::CallUser* token)
 
     for (size_t i = 0; i < token->function->program->instructions.size() - 1; i++)
     {
-        delete token->function->program->instructions[i]->transform(this);
+        const Parser::Token* instruction = token->function->program->instructions[i];
+
+        if (instruction->type()->baseType() == Parser::TypeConstant::None)
+        {
+            instruction->transform(this);
+        }
     }
 
     Engine::Call* call = new Engine::Call(inputContext->inputMap, token->function->program->instructions.back()->transform(this));
@@ -445,16 +450,17 @@ Engine::Program* TokenTransformer::transform(const Parser::Program* token)
 
     for (const Parser::Token* instruction : token->instructions)
     {
-        Engine::ValueObject* object = instruction->transform(this);
-
-        if (instruction->type()->baseType() == Parser::TypeConstant::AudioSource)
+        switch (instruction->type()->baseType())
         {
-            sources.push_back(object);
-        }
+            case Parser::TypeConstant::AudioSource:
+                sources.push_back(instruction->transform(this));
 
-        else
-        {
-            delete object;
+                break;
+
+            case Parser::TypeConstant::None:
+                instruction->transform(this);
+
+                break;
         }
     }
 
