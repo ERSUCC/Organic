@@ -326,6 +326,11 @@ void Call::init()
 void Call::compute()
 {
     value->update();
+
+    if (!value->enabled)
+    {
+        stop(value->getStopTime());
+    }
 }
 
 Fillable::Fillable(ValueObject* value, FillableMap* inputs) :
