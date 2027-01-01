@@ -96,7 +96,7 @@ private:
 
     std::unordered_set<Path, Path::Hash, Path::Equals>& includedPaths;
 
-    TokenIterator* tokens;
+    TokenIterator* tokens = nullptr;
 
 };
 
