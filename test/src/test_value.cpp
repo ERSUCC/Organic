@@ -1,5 +1,10 @@
 #include "test_value.h"
 
+TestValue::~TestValue()
+{
+    delete inputManager;
+}
+
 void TestValue::run(TestTracker* tracker)
 {
     TestValue* test = new TestValue(tracker);

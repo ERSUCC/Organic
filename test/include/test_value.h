@@ -16,6 +16,8 @@
 
 struct TestValue : public Test
 {
+    ~TestValue();
+
     static void run(TestTracker* tracker);
 
 protected:
