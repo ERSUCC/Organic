@@ -28,26 +28,27 @@ void TestExamples::expectSuccess(const Path& path)
 
     const Path tempPath = Path::relative(std::filesystem::temp_directory_path() / ("organic-" + std::to_string(time(nullptr)) + ".wav"));
 
+    ProgramOptions options;
+
+    options.programPath = path;
+    options.exportPath = tempPath;
+    options.time = 60000;
+    options.seed = 0;
+
+    Organic* organic = new Organic(options);
+
     try
     {
-        ProgramOptions options;
-
-        options.programPath = path;
-        options.exportPath = tempPath;
-        options.time = 60000;
-        options.seed = 0;
-
-        Organic* organic = new Organic(options);
-
+        organic->init();
         organic->start();
-
-        delete organic;
     }
 
     catch (const OrganicException& e)
     {
         failWithError(e);
     }
+
+    delete organic;
 
     std::filesystem::remove(tempPath.string());
 

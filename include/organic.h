@@ -30,6 +30,7 @@ struct Organic
     Organic(const ProgramOptions& options);
     ~Organic();
 
+    void init();
     void start();
     void stop();
 
@@ -58,7 +59,7 @@ private:
 
     Utils* utils;
 
-    Engine::Program* program;
+    Engine::Program* program = nullptr;
 
     std::condition_variable signal;
     std::mutex lock;

@@ -4,7 +4,19 @@ ProgramOptions FlagParser::parseFlags(char** flags, const size_t length)
 {
     FlagParser* parser = new FlagParser(flags, length);
 
-    ProgramOptions options = parser->getOptions();
+    ProgramOptions options;
+
+    try
+    {
+        options = parser->getOptions();
+    }
+
+    catch (const OrganicException& ex)
+    {
+        delete parser;
+
+        throw;
+    }
 
     delete parser;
 

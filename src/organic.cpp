@@ -11,41 +11,6 @@ Organic::Organic(const ProgramOptions& options) :
     utils->timeStep = 1000.0 / utils->sampleRate;
 
     utils->setSeed(options.seed);
-
-    const Path& path = options.programPath.value();
-
-    const FileProvider* source = FileProvider::create(path);
-
-    if (!source)
-    {
-        throw OrganicFileException("Could not read \"" + path.string() + "\".");
-    }
-
-    const Parser::Program* program = Parser::Parser::parseSource(source);
-
-    Parser::TypeResolver* resolver = new Parser::TypeResolver();
-
-    try
-    {
-        program->resolveTypes(resolver);
-    }
-
-    catch (const OrganicException& ex)
-    {
-        delete resolver;
-
-        throw;
-    }
-
-    delete resolver;
-
-    TokenTransformer* transformer = new TokenTransformer(path, inputManager);
-
-    this->program = program->transform(transformer);
-
-    delete transformer;
-    delete program;
-    delete source;
 }
 
 Organic::~Organic()
@@ -56,6 +21,48 @@ Organic::~Organic()
     Utils::deinit();
 
     Engine::Defaults::deinit();
+}
+
+void Organic::init()
+{
+    const Path& path = options.programPath.value();
+
+    const FileProvider* source = FileProvider::create(path);
+
+    if (!source)
+    {
+        throw OrganicFileException("Could not read \"" + path.string() + "\".");
+    }
+
+    const Parser::Program* program = nullptr;
+
+    Parser::TypeResolver* resolver = new Parser::TypeResolver();
+
+    TokenTransformer* transformer = new TokenTransformer(path, inputManager);
+
+    try
+    {
+        program = Parser::Parser::parseSource(source);
+
+        program->resolveTypes(resolver);
+
+        this->program = program->transform(transformer);
+    }
+
+    catch (const OrganicException& ex)
+    {
+        delete program;
+        delete transformer;
+        delete resolver;
+        delete source;
+
+        throw;
+    }
+
+    delete program;
+    delete transformer;
+    delete resolver;
+    delete source;
 }
 
 void Organic::start()
